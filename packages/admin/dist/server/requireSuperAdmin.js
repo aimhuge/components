@@ -8,7 +8,7 @@
  * column, a role on the org membership) should layer their own check on top —
  * this is the cross-app baseline.
  */
-import { notFound } from "next/navigation";
+import { notFound } from "next/navigation.js";
 import { isSuperAdmin } from "@aimhuge/teams/super-admin";
 /**
  * Throw a 404 unless the caller is on `SUPER_ADMIN_EMAILS`. The Next.js
