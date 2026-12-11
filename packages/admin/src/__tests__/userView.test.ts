@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createUserView, userViewAllowsMethod, type UserViewAuditEvent } from "../server/userView.js";
 
+// Route handlers and Proxy have no page navigation context. A shared import of
+// next/navigation.js caused Next 16.5 to fail while collecting route data.
+vi.mock("next/navigation.js", () => { throw new Error("Page navigation loaded in a route"); });
+
 const actor = { id: "support-1", email: "support@example.com" };
 const target = "drummer-2";
 const secret = "A".repeat(32);

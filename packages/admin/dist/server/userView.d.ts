@@ -1,4 +1,4 @@
-import { type AdminCaller } from "./requireSuperAdmin.js";
+import { type AdminCaller } from "./adminCaller.js";
 /** Host-only so an app on a sibling subdomain cannot set the view cookie. */
 export declare const USER_VIEW_COOKIE = "__Host-aimhuge-user-view";
 export interface UserViewActor extends AdminCaller {

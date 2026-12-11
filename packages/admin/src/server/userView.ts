@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { isAdminCaller, type AdminCaller } from "./requireSuperAdmin.js";
+import { isAdminCaller, type AdminCaller } from "./adminCaller.js";
 
 /** Host-only so an app on a sibling subdomain cannot set the view cookie. */
 export const USER_VIEW_COOKIE = "__Host-aimhuge-user-view";

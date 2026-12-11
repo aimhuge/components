@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { isAdminCaller } from "./requireSuperAdmin.js";
+import { isAdminCaller } from "./adminCaller.js";
 /** Host-only so an app on a sibling subdomain cannot set the view cookie. */
 export const USER_VIEW_COOKIE = "__Host-aimhuge-user-view";
 const lifetimeSeconds = 15 * 60;

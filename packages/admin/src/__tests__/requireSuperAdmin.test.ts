@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isAdminCaller, requireSuperAdmin } from "../server/requireSuperAdmin.js";
+import { isAdminCaller } from "../server/adminCaller.js";
+import { requireSuperAdmin } from "../server/requireSuperAdmin.js";
 
 function setAllowlist(value: string | undefined) {
   vi.stubEnv("SUPER_ADMIN_EMAILS", value);

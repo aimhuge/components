@@ -9,7 +9,7 @@
  * this is the cross-app baseline.
  */
 import { notFound } from "next/navigation.js";
-import { isSuperAdmin } from "@aimhuge/teams/super-admin";
+import { isAdminCaller } from "./adminCaller.js";
 /**
  * Throw a 404 unless the caller is on `SUPER_ADMIN_EMAILS`. The Next.js
  * `notFound()` helper short-circuits the request to the closest `not-found.tsx`.
@@ -18,18 +18,9 @@ import { isSuperAdmin } from "@aimhuge/teams/super-admin";
  * a second call.
  */
 export function requireSuperAdmin(caller) {
-    if (!isSuperAdmin(caller.email)) {
+    if (!isAdminCaller(caller)) {
         notFound();
     }
     // `isSuperAdmin` already normalized; trust the input back.
     return caller.email ?? "";
-}
-/**
- * Non-throwing variant. Returns `true` if the caller is a super-admin,
- * `false` otherwise. Use this when a page renders differently for admins
- * (e.g. to show a "you can act as this org" toggle) rather than denying
- * access outright.
- */
-export function isAdminCaller(caller) {
-    return isSuperAdmin(caller.email);
 }
