@@ -19,6 +19,7 @@ access across every app that installs both packages.
 
 | Package | App |
 |---|---|
+| `createUserView`, `userViewAllowsMethod` | Verifying sessions, target lookup, durable audit storage, request guards and telemetry suppression |
 | `requireSuperAdmin`, `isAdminCaller` | Where the session email is read from (NextAuth, Supabase, custom JWT) |
 | `isSuperAdmin` (re-exported from `@aimhuge/teams`) | The `SUPER_ADMIN_EMAILS` env var name is owned by `@aimhuge/teams` |
 | `<AdminTablePage>`, `<SearchControls>`, `<SuperAdminBanner>`, `useDebouncedSearch` | The page's title, resource name, the itemsPerPage, the initial sort |
@@ -129,3 +130,36 @@ pnpm --filter @aimhuge/admin build        # tsc -p tsconfig.build.json
 
 Component tests live in `src/__tests__/*.test.tsx` and run under jsdom;
 pure logic tests are `*.test.ts` and run under node.
+
+## Read-only user views
+
+Import `createUserView`, `USER_VIEW_COOKIE` and `userViewAllowsMethod` from
+`@aimhuge/admin/server`. Configure the factory with a dedicated random signing
+secret of at least 32 bytes, an async `audit(event)` callback and an async
+`isActive(viewId)` lookup. Keep the secret separate for each app and environment.
+
+1. In a same-origin POST handler, verify the real session and the selected
+   target's existence. Reject a second start during a view. Pass the session's
+   verified `{ id, email }` and the target ID to `await views.start(actor, targetId)`.
+   Set the returned cookie on the response. It is host-only, HttpOnly, Secure
+   and SameSite=Strict. The independent server-side expiration is 15 minutes.
+2. Persist each audit event before acknowledging it. The event carries
+   `viewId, actorId, targetId, startedAt, expiresAt, action, at`. A start
+   records the scheduled end when a browser closes without explicitly exiting.
+   An end records the actual early exit. Key writes by view ID and action so
+   retries are idempotent. `isActive` should succeed only for an existing,
+   unended view. Let storage errors propagate so failed checks close access.
+3. Read the cookie with `(await cookies()).get(USER_VIEW_COOKIE)?.value`.
+   Pass the real actor (or null) and the cookie value to
+   `await views.resolve(actor, value)`. Its `effectiveUserId` selects read
+   data. The returned `view` identifies an active view. The caller's current
+   session and allowlist are checked on every resolution.
+4. While viewing, use `userViewAllowsMethod(view, request.method)` at the
+   request boundary. Block side effects in GET handlers too. Suppress
+   telemetry and all writes, including billing, even when the real actor
+   would normally be allowed. Keep administrative authorization tied to the
+   actor. Handle exit as a dedicated same-origin POST.
+5. Render `<SuperAdminBanner actingAs={{name, exit}} />` in the app layout,
+   where `name` identifies the target and `exit` is the app's exit form.
+   Await `views.end(actor, value)` before deleting the cookie. The active
+   lookup invalidates earlier copies as soon as the end has been persisted.

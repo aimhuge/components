@@ -144,6 +144,24 @@ describe("AdminTablePage", () => {
     );
   });
 
+  it("renders rows that arrive after the initial render", () => {
+    const props = { title: "Users", resource: "users", session: null, columns: makeColumns() };
+    const { rerender } = render(<AdminTablePage {...props} useResourceQuery={makeQuery({ rows: [], isLoading: true })} />);
+    rerender(<AdminTablePage {...props} useResourceQuery={makeQuery()} />);
+    expect(screen.getByText("a@example.com")).toBeDefined();
+  });
+
+  it("sorts accessor columns and returns to the first page", async () => {
+    const user = userEvent.setup();
+    const query = makeQuery({ total: 25 });
+    render(<AdminTablePage title="Users" resource="users" session={null} columns={makeColumns()} useResourceQuery={query} />);
+    await user.click(screen.getByRole("button", { name: /Next/ }));
+    await user.click(screen.getByRole("button", { name: "Email" }));
+    expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ skip: 0, sort: "email desc" }));
+    await user.click(screen.getByRole("button", { name: "Email" }));
+    expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "email asc" }));
+  });
+
   it("keeps the banner slot open for a custom banner", () => {
     render(
       <AdminTablePage

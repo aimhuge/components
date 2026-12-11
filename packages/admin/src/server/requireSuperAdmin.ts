@@ -9,7 +9,7 @@
  * this is the cross-app baseline.
  */
 import { notFound } from "next/navigation";
-import { isSuperAdmin } from "@aimhuge/teams";
+import { isSuperAdmin } from "@aimhuge/teams/super-admin";
 
 export interface AdminCaller {
   email: string | null | undefined;

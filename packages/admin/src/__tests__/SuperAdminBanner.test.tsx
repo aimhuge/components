@@ -28,6 +28,12 @@ describe("SuperAdminBanner", () => {
     expect(screen.getByText("54321")).toBeDefined();
   });
 
+  it("names the viewed user, marks the view read-only and renders the exit", () => {
+    render(<SuperAdminBanner actingAs={{ name: "Pat", exit: <button>Exit view</button> }} />);
+    expect(screen.getByRole("status").textContent).toBe("Viewing as Pat · Read only");
+    expect(screen.getByRole("button", { name: "Exit view" })).toBeDefined();
+  });
+
   it("shows a fallback when session is null", () => {
     render(<SuperAdminBanner session={null} />);
     expect(screen.getByText(/No session attached/i)).toBeDefined();

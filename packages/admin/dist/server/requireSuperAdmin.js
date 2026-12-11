@@ -9,7 +9,7 @@
  * this is the cross-app baseline.
  */
 import { notFound } from "next/navigation";
-import { isSuperAdmin } from "@aimhuge/teams";
+import { isSuperAdmin } from "@aimhuge/teams/super-admin";
 /**
  * Throw a 404 unless the caller is on `SUPER_ADMIN_EMAILS`. The Next.js
  * `notFound()` helper short-circuits the request to the closest `not-found.tsx`.

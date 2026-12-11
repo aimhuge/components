@@ -1,3 +1,4 @@
+/** Initial snapshot, retained for existing consumers. Use isSuperAdmin for access checks. */
 export declare const SUPER_ADMIN_EMAILS: string[];
 /**
  * Is this address on the allowlist?

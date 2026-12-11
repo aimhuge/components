@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./super-admin": {
+      "types": "./dist/server/super-admin-emails.d.ts",
+      "default": "./dist/server/super-admin-emails.js"
+    },
     "./roles": {
       "types": "./dist/roles.d.ts",
       "default": "./dist/roles.js"

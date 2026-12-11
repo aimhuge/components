@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   type ColumnDef,
   flexRender,
@@ -28,6 +28,7 @@ import {
   SearchControls,
   type SearchControlsProps,
 } from "./SearchControls.js";
+import { SortableTableHeaderItem } from "../columns/sortableHeader.js";
 import { useDebouncedSearch } from "./useDebouncedSearch.js";
 
 /** Minimal shape a resource query must return. The page uses `rows` for the
@@ -93,16 +94,14 @@ export function AdminTablePage<T>({
 
   const totalPages = Math.max(1, Math.ceil(total / itemsPerPage));
 
-  // Memoize the table instance so it doesn't rebuild on every parent render.
   const table = useReactTable<T>({
     columns,
     data: rows,
     getCoreRowModel: getCoreRowModel(),
   });
 
-  // Stable references to the headers / cells.
-  const headerGroups = useMemo(() => table.getHeaderGroups(), [table]);
-  const rowModel = useMemo(() => table.getRowModel(), [table]);
+  const headerGroups = table.getHeaderGroups();
+  const rowModel = table.getRowModel();
 
   return (
     <div
@@ -121,7 +120,7 @@ export function AdminTablePage<T>({
 
       <SearchControls
         searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
+        onSearchChange={(value) => { setPage(1); setSearchTerm(value); }}
         placeholder={searchPlaceholder}
         currentPage={page}
         totalPages={totalPages}
@@ -157,7 +156,14 @@ export function AdminTablePage<T>({
                   >
                     {header.isPlaceholder
                       ? null
-                      : flexRender(
+                      : header.column.getCanSort() && typeof header.column.columnDef.header === "string" ? (
+                        <SortableTableHeaderItem
+                          field={header.column.id}
+                          fieldLabel={header.column.columnDef.header}
+                          currentSort={sort}
+                          setSort={(value) => { setPage(1); setSort(value); }}
+                        />
+                      ) : flexRender(
                           header.column.columnDef.header,
                           header.getContext(),
                         )}
