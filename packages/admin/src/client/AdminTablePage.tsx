@@ -97,6 +97,8 @@ export function AdminTablePage<T>({
   const table = useReactTable<T>({
     columns,
     data: rows,
+    // The query paginates. A fresh result must not reset internal table state.
+    manualPagination: true,
     getCoreRowModel: getCoreRowModel(),
   });
 

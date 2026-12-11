@@ -35,6 +35,8 @@ export function AdminTablePage({ title, resource, session, columns, useResourceQ
     const table = useReactTable({
         columns,
         data: rows,
+        // The query paginates. A fresh result must not reset internal table state.
+        manualPagination: true,
         getCoreRowModel: getCoreRowModel(),
     });
     const headerGroups = table.getHeaderGroups();
