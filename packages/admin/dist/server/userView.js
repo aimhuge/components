@@ -24,7 +24,7 @@ export function createUserView({ secret, audit, isActive }) {
         const received = Buffer.from(signature);
         if (received.length !== expected.length || !timingSafeEqual(expected, received))
             return null;
-        // Only this factory signs these payloads. The session and allowlist can
+        // Only this factory signs these payloads. The session and admin role can
         // still change while the signed cookie is in the browser.
         const view = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
         if (view.actorId !== actor.id || Date.parse(view.expiresAt) <= Date.now())

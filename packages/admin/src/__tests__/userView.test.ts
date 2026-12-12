@@ -59,6 +59,20 @@ describe("user view", () => {
     expect((await views.resolve(actor, value)).view).toBeNull();
   });
 
+  it("rechecks the trusted actor role even when their email remains allowlisted", async () => {
+    const { views, events } = setup();
+    vi.stubEnv("SUPER_ADMIN_EMAILS", "");
+    const { value } = await views.start({ id: actor.id, isSuperAdmin: true }, target);
+    expect((await views.resolve({ ...actor, isSuperAdmin: true }, value)).effectiveUserId).toBe(target);
+    vi.stubEnv("SUPER_ADMIN_EMAILS", actor.email);
+    for (const isSuperAdmin of [false, undefined]) {
+      const revoked = { ...actor, isSuperAdmin };
+      expect(await views.resolve(revoked, value)).toEqual({ effectiveUserId: actor.id, view: null });
+      await expect(views.start(revoked, target)).rejects.toThrow();
+    }
+    expect(events).toHaveLength(1);
+  });
+
   it("requires authority, a different target, a strong key and a durable audit", async () => {
     const { views, audit } = setup();
     await expect(views.start({ ...actor, email: "other@example.com" }, target)).rejects.toThrow();

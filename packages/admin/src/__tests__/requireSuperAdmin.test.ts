@@ -41,6 +41,25 @@ describe("requireSuperAdmin", () => {
 });
 
 describe("isAdminCaller", () => {
+  it("accepts a trusted admin role without an allowlisted email", () => {
+    setAllowlist(undefined);
+    expect(isAdminCaller({ isSuperAdmin: true })).toBe(true);
+    expect(requireSuperAdmin({ email: "staff@example.com", isSuperAdmin: true })).toBe("staff@example.com");
+  });
+
+  it.each([false, undefined])("denies an explicit %s role even for a listed email", (role) => {
+    setAllowlist("staff@example.com");
+    const caller = { email: "staff@example.com", isSuperAdmin: role };
+    expect(isAdminCaller(caller)).toBe(false);
+    expect(() => requireSuperAdmin(caller)).toThrow();
+  });
+
+  it("requires boolean true on the caller itself", () => {
+    setAllowlist("staff@example.com");
+    expect(isAdminCaller(JSON.parse('{"email":"staff@example.com","isSuperAdmin":"true"}'))).toBe(false);
+    expect(isAdminCaller(Object.create({ isSuperAdmin: true }))).toBe(false);
+  });
+
   it("returns true for an admin", () => {
     setAllowlist("founder@example.com");
     expect(isAdminCaller({ email: "founder@example.com" })).toBe(true);
