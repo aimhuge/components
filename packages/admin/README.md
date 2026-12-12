@@ -10,16 +10,16 @@ header helpers, and `requireSuperAdmin`. The page's *content* is the
 app's job: which columns to show, where the rows come from (trpc,
 Prisma, Supabase, anything).
 
-The super-admin concept itself lives in `@aimhuge/teams`
-(`isSuperAdmin`, `SUPER_ADMIN_EMAILS`). `@aimhuge/admin` re-uses that
-helper rather than re-implementing it, so a single env var governs admin
-access across every app that installs both packages.
+Apps with a staff role supply their server-side decision to `isAdminCaller`,
+`requireSuperAdmin`, and user-view helpers. Email-only callers use the
+`@aimhuge/teams` allowlist.
 
 ## What the package owns, and what the app keeps
 
 | Package | App |
 |---|---|
-| `requireSuperAdmin`, `isAdminCaller` | Where the session email is read from (NextAuth, Supabase, custom JWT) |
+| `createUserView`, `userViewAllowsMethod` | Verifying sessions, target lookup, durable audit storage, request guards and telemetry suppression |
+| `requireSuperAdmin`, `isAdminCaller` | Verified staff role or session email from the app |
 | `isSuperAdmin` (re-exported from `@aimhuge/teams`) | The `SUPER_ADMIN_EMAILS` env var name is owned by `@aimhuge/teams` |
 | `<AdminTablePage>`, `<SearchControls>`, `<SuperAdminBanner>`, `useDebouncedSearch` | The page's title, resource name, the itemsPerPage, the initial sort |
 | `idTailColumn`, `timestampColumn`, `<SortableTableHeaderItem>`, `parseSort`, `nextSort` | The columns themselves — what fields, what cell renderers, what business actions live in the rows |
@@ -33,9 +33,14 @@ access across every app that installs both packages.
    pnpm add "@aimhuge/admin@github:aimhuge/components#v0.1.0&path:/packages/admin"
    ```
 
-2. **Set `SUPER_ADMIN_EMAILS`.** Comma-separated, normalized by
-   `@aimhuge/teams`. The same var gates this package's `requireSuperAdmin`
-   guard and the `isSuperAdmin` check in your nav.
+2. **Choose the source of staff access.** For a database or provider role, pass
+   `{ isSuperAdmin: role, email }` to the guard on every request. Only a
+   verified server-side value of `true` grants access. Explicit `false` or
+   `undefined` denies access, including for an allowlisted email. Always
+   include the field when this app uses roles. Never take the decision from
+   request data or user-editable metadata. Email-only callers can continue
+   passing `{ email }` and configuring the comma-separated `SUPER_ADMIN_EMAILS`
+   allowlist.
 
 3. **Add the design tokens.** The components emit a small set of Tailwind
    class tokens. Define them once in your global CSS so the package can
@@ -129,3 +134,36 @@ pnpm --filter @aimhuge/admin build        # tsc -p tsconfig.build.json
 
 Component tests live in `src/__tests__/*.test.tsx` and run under jsdom;
 pure logic tests are `*.test.ts` and run under node.
+
+## Read-only user views
+
+Import `createUserView`, `USER_VIEW_COOKIE` and `userViewAllowsMethod` from
+`@aimhuge/admin/server`. Configure the factory with a dedicated random signing
+secret of at least 32 bytes, an async `audit(event)` callback and an async
+`isActive(viewId)` lookup. Keep the secret separate for each app and environment.
+
+1. In a same-origin POST handler, verify the real session and the selected
+   target's existence. Reject a second start during a view. Pass the session's
+   verified actor (including `isSuperAdmin` for a role-based app) and the target ID to `await views.start(actor, targetId)`.
+   Set the returned cookie on the response. It is host-only, HttpOnly, Secure
+   and SameSite=Strict. The independent server-side expiration is 15 minutes.
+2. Persist each audit event before acknowledging it. The event carries
+   `viewId, actorId, targetId, startedAt, expiresAt, action, at`. A start
+   records the scheduled end when a browser closes without explicitly exiting.
+   An end records the actual early exit. Key writes by view ID and action so
+   retries are idempotent. `isActive` should succeed only for an existing,
+   unended view. Let storage errors propagate so failed checks close access.
+3. Read the cookie with `(await cookies()).get(USER_VIEW_COOKIE)?.value`.
+   Pass the real actor (or null) and the cookie value to
+   `await views.resolve(actor, value)`. Its `effectiveUserId` selects read
+   data. The returned `view` identifies an active view. The caller's current
+   session and role decision or email allowlist are checked on every resolution.
+4. While viewing, use `userViewAllowsMethod(view, request.method)` at the
+   request boundary. Block side effects in GET handlers too. Suppress
+   telemetry and all writes, including billing, even when the real actor
+   would normally be allowed. Keep administrative authorization tied to the
+   actor. Handle exit as a dedicated same-origin POST.
+5. Render `<SuperAdminBanner actingAs={{name, exit}} />` in the app layout,
+   where `name` identifies the target and `exit` is the app's exit form.
+   Await `views.end(actor, value)` before deleting the cookie. The active
+   lookup invalidates earlier copies as soon as the end has been persisted.

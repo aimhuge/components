@@ -10,7 +10,9 @@
  * All values are optional; missing ones render as `—`. The "copy on click"
  * behavior is a small affordance that doesn't need its own cell.
  */
-import { useCallback, useState } from "react";
+"use client";
+
+import { useCallback, useState, type ReactNode } from "react";
 
 export interface SuperAdminSession {
   id?: string | null;
@@ -63,7 +65,18 @@ function Copyable({ label, value, visibleChars }: CopyableProps) {
   );
 }
 
-export function SuperAdminBanner({ session }: { session: SuperAdminSession | null | undefined }) {
+export function SuperAdminBanner({ session, actingAs }: {
+  session?: SuperAdminSession | null;
+  actingAs?: { name: string; exit: ReactNode };
+}) {
+  if (actingAs) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-admin-border bg-admin-surface px-3 py-2 text-admin-text">
+        <span role="status">Viewing as <strong>{actingAs.name}</strong> · Read only</span>
+        {actingAs.exit}
+      </div>
+    );
+  }
   if (!session) {
     return (
       <p className="text-xs text-admin-muted">

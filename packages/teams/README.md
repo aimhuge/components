@@ -183,3 +183,6 @@ pnpm test
 pnpm typecheck
 pnpm build     # writes dist/, which IS committed — apps install from a git tag
 ```
+### Super-admin checks outside an organization
+
+Import `isSuperAdmin` from `@aimhuge/teams/super-admin` to use the same allowlist in a user-scoped app. It reads `SUPER_ADMIN_EMAILS` on each check. The legacy `SUPER_ADMIN_EMAILS` array export is a snapshot taken at module load.

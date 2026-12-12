@@ -6,7 +6,7 @@
  * Read from `SUPER_ADMIN_EMAILS` (comma-separated) rather than hardcoded, so
  * staff can change per-environment without a code change.
  */
-import { normalizeEmail } from "./email";
+import { normalizeEmail } from "./email.js";
 
 function loadSuperAdminEmails(): string[] {
   const raw = process.env.SUPER_ADMIN_EMAILS;
@@ -17,6 +17,7 @@ function loadSuperAdminEmails(): string[] {
     .filter(Boolean);
 }
 
+/** Initial snapshot, retained for existing consumers. Use isSuperAdmin for access checks. */
 export const SUPER_ADMIN_EMAILS = loadSuperAdminEmails();
 
 /**
@@ -30,5 +31,5 @@ export const SUPER_ADMIN_EMAILS = loadSuperAdminEmails();
 export function isSuperAdmin(email: string | null | undefined): boolean {
   if (!email) return false;
   const subject = normalizeEmail(email);
-  return SUPER_ADMIN_EMAILS.some((allowed) => normalizeEmail(allowed) === subject);
+  return loadSuperAdminEmails().some((allowed) => normalizeEmail(allowed) === subject);
 }

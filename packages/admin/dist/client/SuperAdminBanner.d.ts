@@ -1,3 +1,4 @@
+import { type ReactNode } from "react";
 export interface SuperAdminSession {
     id?: string | null;
     name?: string | null;
@@ -6,6 +7,10 @@ export interface SuperAdminSession {
     teamId?: string | null;
     isSuperAdmin?: boolean;
 }
-export declare function SuperAdminBanner({ session }: {
-    session: SuperAdminSession | null | undefined;
+export declare function SuperAdminBanner({ session, actingAs }: {
+    session?: SuperAdminSession | null;
+    actingAs?: {
+        name: string;
+        exit: ReactNode;
+    };
 }): import("react").JSX.Element;
