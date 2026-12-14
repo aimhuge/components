@@ -1,9 +1,11 @@
 {
   "name": "@aimhuge/admin",
-  "version": "0.1.0",
-  "description": "The shape of a super-admin page: search, sort, paginated table, the acting-as banner, and the page guard. App brings the column defs and the data fetching.",
+  "version": "0.2.0",
+  "description": "The shape of a super-admin page: search, sort, paginated table, the acting-as banner, and the page guard, plus a spreadsheet-style grid (filters, column layout, header menu, undo, view in the URL) and a users kit. App brings the column defs and the data fetching.",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -20,11 +22,28 @@
     "./columns": {
       "types": "./dist/columns/index.d.ts",
       "default": "./dist/columns/index.js"
-    }
+    },
+    "./filters": {
+      "types": "./dist/filters.d.ts",
+      "default": "./dist/filters.js"
+    },
+    "./users": {
+      "types": "./dist/users/index.d.ts",
+      "default": "./dist/users/index.js"
+    },
+    "./users/client": {
+      "types": "./dist/users/client.d.ts",
+      "default": "./dist/users/client.js"
+    },
+    "./admin.css": "./admin.css",
+    "./sql/*": "./sql/*"
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "admin.css",
+    "sql",
+    "examples"
   ],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",

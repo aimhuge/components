@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type ColumnDef,
   flexRender,
@@ -30,6 +30,15 @@ import {
 } from "./SearchControls.js";
 import { SortableTableHeaderItem } from "../columns/sortableHeader.js";
 import { useDebouncedSearch } from "./useDebouncedSearch.js";
+
+/**
+ * A column's definition for its header's hover: `meta: { description: "…" }` on the ColumnDef (what it shows,
+ * where the value comes from).
+ */
+export function columnDescription(def: ColumnDef<never> | ColumnDef<unknown> | { meta?: unknown }): string | undefined {
+  const meta = (def as { meta?: { description?: unknown } }).meta;
+  return typeof meta?.description === "string" ? meta.description : undefined;
+}
 
 /** Minimal shape a resource query must return. The page uses `rows` for the
  *  table body and `total` for the "X of Y" summary + page math. */
@@ -58,6 +67,10 @@ export interface AdminTablePageProps<T> {
   itemsPerPage?: number;
   /** Initial sort string in "field dir" form. Defaults to "createdAt desc". */
   initialSort?: string;
+  /** Text already in the search box on first render (from the address, say). */
+  initialSearch?: string;
+  /** Told whenever the sort or the (debounced) search changes, e.g. to keep them in the address. */
+  onQueryChange?: (query: { sort: string; searchTerm: string }) => void;
   searchPlaceholder?: string;
   /** Optional search input extras (toggles, filters). */
   searchExtras?: SearchControlsProps["extras"];
@@ -75,6 +88,8 @@ export function AdminTablePage<T>({
   useResourceQuery,
   itemsPerPage = 20,
   initialSort = "createdAt desc",
+  initialSearch = "",
+  onQueryChange,
   searchPlaceholder,
   searchExtras,
   banner,
@@ -83,14 +98,24 @@ export function AdminTablePage<T>({
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState(initialSort);
   const { searchTerm, setSearchTerm, debouncedSearchTerm } =
-    useDebouncedSearch("");
+    useDebouncedSearch(initialSearch);
 
-  const { rows, total, isLoading, error } = useResourceQuery({
+  const fresh = useResourceQuery({
     skip: itemsPerPage * (page - 1),
     take: itemsPerPage,
     searchTerm: debouncedSearchTerm,
     sort,
   });
+  // While a new sort, search or page loads, keep showing the last settled rows (with the spinner) so the table
+  // doesn't blank and jump. A ref, not state: an app's hook may hand back a new empty array every render.
+  const lastSettled = useRef(fresh);
+  if (!fresh.isLoading) lastSettled.current = fresh;
+  const settled = fresh.isLoading && !lastSettled.current.error ? lastSettled.current : fresh;
+  const { rows, total, error } = settled;
+  const isLoading = fresh.isLoading;
+  const report = useRef(onQueryChange);
+  useEffect(() => { report.current = onQueryChange; });
+  useEffect(() => { report.current?.({ sort, searchTerm: debouncedSearchTerm }); }, [sort, debouncedSearchTerm]);
 
   const totalPages = Math.max(1, Math.ceil(total / itemsPerPage));
 
@@ -154,6 +179,8 @@ export function AdminTablePage<T>({
                   <th
                     key={header.id}
                     scope="col"
+                    data-col={header.column.id}
+                    title={columnDescription(header.column.columnDef)}
                     className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide"
                   >
                     {header.isPlaceholder

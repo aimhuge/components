@@ -1,0 +1,24 @@
+/*
+ * @aimhuge/admin grid styles: frozen columns, header drag, the freeze grip. Import once, after Tailwind:
+ *   @import "@aimhuge/admin/admin.css";
+ * Uses the app's --admin-* tokens (README, "Add the design tokens").
+ */
+[data-resource] th { white-space: nowrap; }
+[data-resource] th button { text-transform: inherit; letter-spacing: inherit; }
+/* frozen columns (useTableHeaderControls): opaque so rows scroll under them, a shadow on the last one */
+[data-resource] tbody td[style*="sticky"] { background: var(--admin-bg); }
+[data-resource] tbody tr:hover td[style*="sticky"] { background: var(--admin-surface); }
+[data-resource] thead th[style*="sticky"] { background: var(--admin-surface); }
+[data-resource] thead th[draggable="true"] { cursor: grab; }
+[data-resource] thead th[data-col-dragging] { opacity: 0.4; }
+[data-resource] thead th[data-col-over] { box-shadow: inset 2px 0 0 var(--admin-accent); }
+[data-resource] { position: relative; }
+[data-freeze-grip] { position: absolute; top: 0; bottom: 0; width: 7px; cursor: col-resize; z-index: 4; touch-action: none;
+  background: linear-gradient(to right, transparent 2px, var(--admin-accent) 2px, var(--admin-accent) 5px, transparent 5px);
+  opacity: 0.35; }
+[data-freeze-grip="right"] { right: -3px; }
+[data-freeze-grip="left"] { left: -3px; }
+[data-freeze-grip]:hover { opacity: 1; }
+[data-freeze-line] { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; z-index: 10; pointer-events: none;
+  background: var(--admin-accent); box-shadow: 0 0 8px var(--admin-accent); }
+[data-resource] [data-frozen-edge] { box-shadow: inset -1px 0 0 var(--admin-border), 6px 0 8px -6px rgb(0 0 0 / 0.6); }

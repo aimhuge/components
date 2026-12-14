@@ -167,3 +167,43 @@ secret of at least 32 bytes, an async `audit(event)` callback and an async
    where `name` identifies the target and `exit` is the app's exit form.
    Await `views.end(actor, value)` before deleting the cookie. The active
    lookup invalidates earlier copies as soon as the end has been persisted.
+
+## The grid: `<AdminGridPage>`
+
+`<AdminTablePage>` grown into a spreadsheet: additive filters (grouped, chips, "Add a group…"), a Columns menu
+(group chips, reorder, show/hide, freeze divider), drag a header to move it, drag the grip on the frozen edge
+to pin more or fewer columns, right-click a header for Hide (H) · quick filter (F) · sort (A/D) · move (L/R) ·
+freeze (P), ⌘Z / ⇧⌘Z for all of it, and the whole view in the address (`?cols=&hide=&freeze=&f=&sort=&q=`).
+
+```tsx
+import "@aimhuge/admin/admin.css"; // once, after Tailwind
+import { AdminGridPage } from "@aimhuge/admin/client";
+
+<AdminGridPage title="Users" resource="users" columns={columns} defaultFrozen={2}
+  fields={USER_FIELDS} groups={USER_GROUPS} useResourceQuery={useUsers} />
+```
+
+- Give each column `meta: { description }`: it's the header's hover and the top of its menu. Say what it shows
+  and where the value comes from.
+- `useResourceQuery` gets `{ skip, take, searchTerm, sort, filters }`; `filters` is JSON. On the server:
+  `filterSql(FIELDS, parseFilters(FIELDS, filters), firstParamIndex)` from `@aimhuge/admin/filters` gives a
+  WHERE fragment with every value bound. Only declared fields and operators get through.
+- Your own edits can join the undo history: `record({ label, undo, redo })`.
+
+## The users kit
+
+`@aimhuge/admin/users` (pure) and `@aimhuge/admin/users/client` (cells) for a users grid:
+
+| Cell | Shows |
+|---|---|
+| `StarCell`, `TagsCell`, `NoteCell` | admin marks, saved through your `save(userId, change)`, undoable |
+| `PersonCell` + `NotePencil` | name, profile link, email button, note pencil (hover reads, click writes) |
+| `Ago` | last seen / joined as "3d ago", full time on hover |
+| `StageBadge` + `ACTIVITY` | New · Active · Resurrected · Lapsing · Dormant pill, rules on hover |
+| `FunnelStrip` + `RETENTION_FUNNEL` | furthest retention milestone, red → green, definitions on hover |
+| `RetentionStrip` + `lastSevenDays` | last 7 days as a strip and n/7 |
+| `MailDialog` | email one user through your `send` |
+
+Marks table: `sql/0001_admin_user_marks.sql`; save with `MARKS_UPSERT` / `MARKS_PRUNE` / `parseMarks`.
+SQL for Activity: `activitySql(...)`. **Worked example:** `examples/users-grid/` (the grid, its fields, the
+list route and the marks route), the shape of Groove School's `/admin/users`.

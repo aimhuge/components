@@ -1,6 +1,14 @@
 // Re-exports of the React components. Apps can also import from the
 // package root; this entry is for symmetry with `@aimhuge/teams`.
-export { AdminTablePage } from "./AdminTablePage.js";
+export { AdminTablePage, columnDescription } from "./AdminTablePage.js";
 export { SuperAdminBanner } from "./SuperAdminBanner.js";
 export { SearchControls } from "./SearchControls.js";
 export { useDebouncedSearch } from "./useDebouncedSearch.js";
+// The grid: AdminTablePage plus filters, column layout, header menu, undo and the view in the address.
+export { AdminGridPage } from "./AdminGridPage.js";
+export { useColumnLayout, colId, colLabel, setUrlParams } from "./columnLayout.js";
+export { useTableHeaderControls } from "./useTableHeaderControls.js";
+export { ColumnsControl, Popover } from "./ColumnsControl.js";
+export { FilterBuilder, FilterRow, FilterChips } from "./FilterBuilder.js";
+export { HeaderMenu } from "./HeaderMenu.js";
+export { record, undo, redo, useUndoKeys, isReplaying } from "./history.js";
