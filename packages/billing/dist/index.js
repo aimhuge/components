@@ -12,3 +12,4 @@ export { computeBalance, usageWindow } from "./usage.js";
 export { BillingError, InsufficientCredit, isCustomerFacing } from "./errors.js";
 export { COUNTRIES, countryName, isCountryCode } from "./countries.js";
 export { INVOICE_STATUSES, SUBSCRIPTION_STATUSES, } from "./types.js";
+export { checkoutOutcome, collectedCents } from "./checkout.js";
