@@ -150,6 +150,8 @@ const MARK_EVENT = "aimhuge-admin-marks";
 /** Save a change as an undoable step; undo saves `before` back and tells the user's cells. */
 export async function saveMarksStep(save: SaveMarks, userId: string, label: string, before: UserMarks, after: UserMarks) {
   const saved = await save(userId, after);
+  // other cells for this user (the pencil and the Note column, say) show it at once
+  window.dispatchEvent(new CustomEvent(MARK_EVENT, { detail: { userId, ...after, ...(saved ?? {}) } }));
   const put = async (v: UserMarks) => {
     await save(userId, v);
     window.dispatchEvent(new CustomEvent(MARK_EVENT, { detail: { userId, ...v } }));
@@ -158,7 +160,7 @@ export async function saveMarksStep(save: SaveMarks, userId: string, label: stri
   return saved;
 }
 
-/** Keeps a cell in step when undo or redo changes its user's marks. */
+/** Keeps a cell in step when its user's marks change elsewhere: another cell saved, or undo / redo. */
 export function useMarksSync(userId: string, apply: (m: UserMarks) => void) {
   const ref = useRef(apply);
   useEffect(() => { ref.current = apply; });

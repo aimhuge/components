@@ -51,7 +51,7 @@ export declare function NotePencil({ userId, note: initial, save, who }: {
 export type SaveMarks = (userId: string, change: UserMarks) => Promise<UserMarks | void>;
 /** Save a change as an undoable step; undo saves `before` back and tells the user's cells. */
 export declare function saveMarksStep(save: SaveMarks, userId: string, label: string, before: UserMarks, after: UserMarks): Promise<void | UserMarks>;
-/** Keeps a cell in step when undo or redo changes its user's marks. */
+/** Keeps a cell in step when its user's marks change elsewhere: another cell saved, or undo / redo. */
 export declare function useMarksSync(userId: string, apply: (m: UserMarks) => void): void;
 /** A star to flag a user. `who` names them in the undo message. */
 export declare function StarCell({ userId, starred, save, who }: {
