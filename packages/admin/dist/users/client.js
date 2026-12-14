@@ -6,6 +6,7 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Mail, Pencil, Star, UserRound, X } from "lucide-react";
 import { record } from "../client/history.js";
 import { definitions } from "./index.js";
@@ -84,14 +85,20 @@ export function NotePencil({ userId, note: initial, save, who = "user" }) {
             setError(true);
         }
     }
-    return _jsxs("span", { className: "relative inline-flex", children: [_jsx(Tip, { label: error ? "Couldn’t save the note" : note ? note.length > 80 ? `${note.slice(0, 80)}…` : note : "Add a note", children: _jsx("button", { type: "button", onClick: () => setDraft(note), "aria-label": note ? `Edit note on ${who}` : `Add a note on ${who}`, title: note || undefined, className: `rounded p-1 hover:bg-admin-surface ${error ? "text-admin-error" : note ? "text-admin-accent" : "text-admin-muted hover:text-admin-accent"}`, children: _jsx(Pencil, { "aria-hidden": true, className: "h-3.5 w-3.5", fill: note ? "currentColor" : "none", fillOpacity: note ? 0.25 : 0 }) }) }), draft !== null && _jsx("textarea", { autoFocus: true, value: draft, maxLength: 2000, rows: 3, "aria-label": `Note on ${who}`, onChange: (e) => setDraft(e.target.value), onBlur: () => void commit(draft), onKeyDown: (e) => {
+    const [at, setAt] = useState(null);
+    const open = (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        setAt({ left: Math.min(r.left, window.innerWidth - 272), top: r.bottom + 4 });
+        setDraft(note);
+    };
+    return _jsxs("span", { className: "relative inline-flex", children: [_jsx(Tip, { label: error ? "Couldn’t save the note" : note ? note.length > 80 ? `${note.slice(0, 80)}…` : note : "Add a note", children: _jsx("button", { type: "button", onClick: open, "aria-label": note ? `Edit note on ${who}` : `Add a note on ${who}`, title: note || undefined, className: `rounded p-1 hover:bg-admin-surface ${error ? "text-admin-error" : note ? "text-admin-accent" : "text-admin-muted hover:text-admin-accent"}`, children: _jsx(Pencil, { "aria-hidden": true, className: "h-3.5 w-3.5", fill: note ? "currentColor" : "none", fillOpacity: note ? 0.25 : 0 }) }) }), draft !== null && at && createPortal(_jsx("textarea", { autoFocus: true, value: draft, maxLength: 2000, rows: 3, style: at, "aria-label": `Note on ${who}`, onChange: (e) => setDraft(e.target.value), onBlur: () => void commit(draft), onKeyDown: (e) => {
                     if (e.key === "Escape")
                         setDraft(null);
                     if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
                         void commit(draft);
                     }
-                }, className: "absolute left-0 top-full z-30 mt-1 w-64 resize-y rounded border border-admin-accent bg-admin-bg px-2 py-1 text-xs text-admin-text shadow-xl focus:outline-none" })] });
+                }, className: "fixed z-50 w-64 resize-y rounded border border-admin-accent bg-admin-bg px-2 py-1 text-xs text-admin-text shadow-xl focus:outline-none" }), document.body)] });
 }
 const MARK_EVENT = "aimhuge-admin-marks";
 /** Save a change as an undoable step; undo saves `before` back and tells the user's cells. */

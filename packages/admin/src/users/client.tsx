@@ -5,7 +5,8 @@
  */
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Mail, Pencil, Star, UserRound, X } from "lucide-react";
 import { record } from "../client/history.js";
 import { definitions, type DayState, type Stage, type UserMarks } from "./index.js";
@@ -118,20 +119,26 @@ export function NotePencil({userId, note: initial, save, who = "user"}: {userId:
     try { await saveMarksStep(save, userId, `Edit note on ${who}`, { note: before }, { note: value }); setError(false); }
     catch { setNote(before); setError(true); }
   }
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const open = (e: MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setAt({ left: Math.min(r.left, window.innerWidth - 272), top: r.bottom + 4 });
+    setDraft(note);
+  };
   return <span className="relative inline-flex">
     <Tip label={error ? "Couldn’t save the note" : note ? note.length > 80 ? `${note.slice(0, 80)}…` : note : "Add a note"}>
-      <button type="button" onClick={() => setDraft(note)} aria-label={note ? `Edit note on ${who}` : `Add a note on ${who}`} title={note || undefined}
+      <button type="button" onClick={open} aria-label={note ? `Edit note on ${who}` : `Add a note on ${who}`} title={note || undefined}
         className={`rounded p-1 hover:bg-admin-surface ${error ? "text-admin-error" : note ? "text-admin-accent" : "text-admin-muted hover:text-admin-accent"}`}>
         <Pencil aria-hidden className="h-3.5 w-3.5" fill={note ? "currentColor" : "none"} fillOpacity={note ? 0.25 : 0} />
       </button>
     </Tip>
-    {draft !== null && <textarea autoFocus value={draft} maxLength={2000} rows={3} aria-label={`Note on ${who}`}
+    {draft !== null && at && createPortal(<textarea autoFocus value={draft} maxLength={2000} rows={3} style={at} aria-label={`Note on ${who}`}
       onChange={(e) => setDraft(e.target.value)} onBlur={() => void commit(draft)}
       onKeyDown={(e) => {
         if (e.key === "Escape") setDraft(null);
         if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void commit(draft); }
       }}
-      className="absolute left-0 top-full z-30 mt-1 w-64 resize-y rounded border border-admin-accent bg-admin-bg px-2 py-1 text-xs text-admin-text shadow-xl focus:outline-none" />}
+      className="fixed z-50 w-64 resize-y rounded border border-admin-accent bg-admin-bg px-2 py-1 text-xs text-admin-text shadow-xl focus:outline-none" />, document.body)}
   </span>;
 }
 
