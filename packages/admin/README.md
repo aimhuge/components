@@ -24,7 +24,7 @@ Apps with a staff role supply their server-side decision to `isAdminCaller`,
 | `<AdminTablePage>`, `<SearchControls>`, `<SuperAdminBanner>`, `useDebouncedSearch` | The page's title, resource name, the itemsPerPage, the initial sort |
 | `idTailColumn`, `timestampColumn`, `<SortableTableHeaderItem>`, `parseSort`, `nextSort` | The columns themselves — what fields, what cell renderers, what business actions live in the rows |
 | The "X of Y" / pagination chrome | The route the page mounts at, the parent layout, the `not-found.tsx` |
-| No CSS of its own — Tailwind class tokens like `text-admin-text`, `bg-admin-surface` | The app defines those tokens (one block of CSS, copy-paste-able) |
+| Grid styles, default colors and Tailwind utilities in `admin.css` | Optional overrides for the `--admin-*` variables |
 
 ## Wiring an app
 
@@ -42,27 +42,17 @@ Apps with a staff role supply their server-side decision to `isAdminCaller`,
    passing `{ email }` and configuring the comma-separated `SUPER_ADMIN_EMAILS`
    allowlist.
 
-3. **Add the design tokens.** The components emit a small set of Tailwind
-   class tokens. Define them once in your global CSS so the package can
-   sit in any design system:
+3. **Import the admin stylesheet** in the app’s global CSS after Tailwind v4.
+   The stylesheet scans the package’s compiled components and defines the grid styles and colors.
+
    ```css
-   :root {
-     --admin-bg: #0b0b0c;
-     --admin-surface: #15151a;
-     --admin-border: #2a2a32;
-     --admin-text: #f3f3f5;
-     --admin-muted: #9a9aa6;
-     --admin-accent: #7dd3fc;
-     --admin-error: #fca5a5;
-   }
-   .text-admin-text    { color: var(--admin-text); }
-   .text-admin-muted   { color: var(--admin-muted); }
-   .text-admin-accent  { color: var(--admin-accent); }
-   .text-admin-error   { color: var(--admin-error); }
-   .bg-admin-bg        { background: var(--admin-bg); }
-   .bg-admin-surface   { background: var(--admin-surface); }
-   .border-admin-border{ border-color: var(--admin-border); }
+   @import "tailwindcss";
+   @import "@aimhuge/admin/admin.css";
    ```
+
+   To customize the dark theme, override any of `--admin-bg`, `--admin-surface`,
+   `--admin-border`, `--admin-text`, `--admin-muted`, `--admin-accent` or `--admin-error`
+   on `:root`. For example, `:root { --admin-accent: #7dd3fc; }` changes the accent.
 
 4. **Write the page.** Drop one of these in `app/(admin)/users/page.tsx`:
    ```tsx
@@ -116,7 +106,6 @@ Apps with a staff role supply their server-side decision to `isAdminCaller`,
 
 - Not a data layer. It does not import trpc, Prisma, or Supabase. Apps
   pass a `useResourceQuery` hook that already has its own client.
-- Not a CSS library. It uses Tailwind class tokens; the app defines them.
 - Not a replacement for `@aimhuge/teams`. The super-admin concept lives
   there. This package is the UI that consumes it.
 - Not the column definitions for a specific app. fastmonitor's
@@ -181,7 +170,6 @@ to pin more or fewer columns, right-click a header for Hide (H) · quick filter 
 freeze (P), ⌘Z / ⇧⌘Z for all of it, and the whole view in the address (`?cols=&hide=&freeze=&f=&sort=&q=`).
 
 ```tsx
-import "@aimhuge/admin/admin.css"; // once, after Tailwind
 import { AdminGridPage } from "@aimhuge/admin/client";
 
 <AdminGridPage title="Users" resource="users" columns={columns} defaultFrozen={2}

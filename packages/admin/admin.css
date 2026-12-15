@@ -1,8 +1,26 @@
-/*
- * @aimhuge/admin grid styles: frozen columns, header drag, the freeze grip. Import once, after Tailwind:
- *   @import "@aimhuge/admin/admin.css";
- * Uses the app's --admin-* tokens (README, "Add the design tokens").
- */
+/* Import after Tailwind. Override any --admin-* default on :root or a themed container. */
+@source "./dist";
+
+:where(:root) {
+  --admin-bg: #121019;
+  --admin-surface: #201d29;
+  --admin-border: #494354;
+  --admin-text: #f5f1ff;
+  --admin-muted: #c9c3d1;
+  --admin-accent: #ffc531;
+  --admin-error: #ffaaa2;
+}
+
+@theme inline {
+  --color-admin-bg: var(--admin-bg);
+  --color-admin-surface: var(--admin-surface);
+  --color-admin-border: var(--admin-border);
+  --color-admin-text: var(--admin-text);
+  --color-admin-muted: var(--admin-muted);
+  --color-admin-accent: var(--admin-accent);
+  --color-admin-error: var(--admin-error);
+}
+
 [data-resource] th { white-space: nowrap; }
 [data-resource] th button { text-transform: inherit; letter-spacing: inherit; }
 /* frozen columns (useTableHeaderControls): opaque so rows scroll under them, a shadow on the last one */
