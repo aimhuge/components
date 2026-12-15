@@ -19,17 +19,44 @@ const DAY = {
   played: ["bg-emerald-500", "active"],
 } as const;
 
+/** Daily seconds, oldest first. Use null for days before signup. */
+export function MinutesSparkline({values}: {values: readonly (number | null)[]}) {
+  if (!values.length) return muted;
+  const seconds = values.map(value => value ?? 0);
+  const peak = Math.max(300, ...seconds);
+  const points = seconds.flatMap((seconds, i) => values[i] === null ? [] : [
+    { x: values.length === 1 ? 75 : 3 + i * 72 / (values.length - 1), y: 21 - 18 * seconds / peak },
+  ]);
+  const last = points.at(-1);
+  const minutes = (seconds: number) => seconds > 0 && seconds < 60 ? "<1" : String(Math.round(seconds / 60));
+  const total = minutes(seconds.reduce((sum, seconds) => sum + seconds, 0));
+  const days = seconds.map((seconds, i) => {
+    const label = i === values.length - 1 ? "Today" : i === values.length - 2 ? "Yesterday" : `${values.length - 1 - i} days ago`;
+    return `${label}: ${values[i] === null ? "Before signup" : minutes(seconds) + " min"}`;
+  });
+  return <Tip label={days.join("\n")}><span className="inline-flex items-center gap-2 tabular-nums" role="img"
+    aria-label={`${total} practice minutes in ${values.length} days. ${days.join(", ")}`}>
+    <svg width="78" height="24" viewBox="0 0 78 24" aria-hidden className={total === "0" ? "text-admin-muted" : "text-admin-accent"}>
+      <path d="M3 21H75" stroke="currentColor" opacity=".18" />
+      <polyline points={points.map(({ x, y }) => `${x},${y}`).join(" ")} fill="none"
+        stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      {last && <circle cx={last.x} cy={last.y} r="2.5" fill="currentColor" />}
+    </svg>
+    {total}
+  </span></Tip>;
+}
+
 /** 7-day retention: a sparkline-sized strip, oldest first (grey before sign-up, red missed, green active) and n/7. */
 export function RetentionStrip({days, streak}: {days: readonly DayState[]; streak?: number}) {
   const lines = days.map((d, i) => `${days.length - 1 - i === 0 ? "today" : `${days.length - 1 - i}d ago`}: ${DAY[d][1]}`);
   const active = days.filter((d) => d === "played").length;
-  return <span className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums"
-    title={[...lines, ...(streak !== undefined ? [`Streak: ${streak}d`] : [])].join("\n")}>
+  return <Tip label={[...lines, ...(streak !== undefined ? [`Streak: ${streak}d`] : [])].join("\n")}>
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums">
     <span className="inline-flex gap-px" role="img" aria-label={`Last ${days.length} days: ${lines.join(", ")}`}>
       {days.map((d, i) => <span key={i} className={`h-3 w-1.5 rounded-[1px] ${DAY[d][0]}`} />)}
     </span>
     {active}/{days.length}
-  </span>;
+    </span></Tip>;
 }
 
 /**
@@ -74,19 +101,38 @@ export function Ago({at}: {at: string | Date | null | undefined}) {
 
 /** An instant hover/focus label for an icon button (the browser's own title tooltip is slow and plain). */
 export function Tip({label, children}: {label: string; children: ReactNode}) {
-  return <span className="group/tip relative inline-flex">
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  useEffect(() => {
+    if (!anchor) return;
+    const hide = () => setAnchor(null);
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    return () => {
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", hide);
+    };
+  }, [anchor]);
+  const edge = anchor ? Math.min(window.innerWidth / 2, 132) : 0;
+  const above = anchor && anchor.top > window.innerHeight - anchor.bottom;
+  return <span className="inline-flex" onMouseEnter={e => setAnchor(e.currentTarget.getBoundingClientRect())}
+    onMouseLeave={() => setAnchor(null)} onFocus={e => setAnchor(e.currentTarget.getBoundingClientRect())}
+    onBlur={() => setAnchor(null)} onKeyDown={e => { if (e.key === "Escape") setAnchor(null); }}>
     {children}
-    <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 whitespace-nowrap rounded
-      border border-admin-border bg-admin-bg px-2 py-1 text-[11px] text-admin-text opacity-0 shadow-lg transition-opacity
-      group-hover/tip:opacity-100 group-focus-within/tip:opacity-100">{label}</span>
+    {anchor && createPortal(<span role="tooltip"
+      className="pointer-events-none fixed z-[1000] w-max max-w-[min(16rem,95vw)] -translate-x-1/2 whitespace-pre-line break-words rounded border border-admin-border bg-admin-bg px-2 py-1 text-xs text-admin-text shadow-lg"
+      style={{ left: Math.max(edge, Math.min(window.innerWidth - edge, anchor.left + anchor.width / 2)),
+        ...(above ? { bottom: window.innerHeight - anchor.top + 5 } : { top: anchor.bottom + 5 }) }}>
+      {label}
+    </span>, document.body)}
   </span>;
 }
 
 /** The name, with small icon buttons: open their profile (`profileHref`), email them (`onEmail`), and `children` (a `NotePencil`, say). */
-export function PersonCell({name, profileHref, email, onEmail, children}: {name: string | null; profileHref?: string | null;
+export function PersonCell({name, leading, profileHref, email, onEmail, children}: {name: string | null; leading?: ReactNode; profileHref?: string | null;
   email?: string | null; onEmail?: () => void; children?: ReactNode}) {
   const icon = "rounded p-1 text-admin-muted hover:bg-admin-surface hover:text-admin-accent";
   return <span className="inline-flex max-w-56 items-center gap-0.5">
+    {leading}
     <span className="mr-1 truncate">{name ?? email ?? "—"}</span>
     {profileHref && <Tip label={`Open ${profileHref}`}>
       <a href={profileHref} target="_blank" rel="noreferrer" aria-label={`Open ${name ?? "their"} profile`} className={icon}>

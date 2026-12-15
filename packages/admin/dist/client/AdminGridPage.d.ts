@@ -34,6 +34,8 @@ export interface AdminGridPageProps<T> {
     tags?: string[];
     /** More controls beside Filter and Columns. */
     extras?: ReactNode;
+    /** Save named views in this browser. Set false to disable, or supply a storage key. */
+    savedViews?: boolean | string;
     banner?: ReactNode;
     className?: string;
 }

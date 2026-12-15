@@ -170,7 +170,12 @@ secret of at least 32 bytes, an async `audit(event)` callback and an async
 
 ## The grid: `<AdminGridPage>`
 
-`<AdminTablePage>` grown into a spreadsheet: additive filters (grouped, chips, "Add a group…"), a Columns menu
+Views saves named layouts, filters, search and sort in this browser per resource. Pass
+`savedViews={false}` to disable it or a string to reuse a specific storage key.
+Column search matches labels and IDs without changing order or visibility.
+
+
+`<AdminTablePage>` grown into a spreadsheet: inline filters with grouped fields and editable conditions, a searchable Columns menu
 (group chips, reorder, show/hide, freeze divider), drag a header to move it, drag the grip on the frozen edge
 to pin more or fewer columns, right-click a header for Hide (H) · quick filter (F) · sort (A/D) · move (L/R) ·
 freeze (P), ⌘Z / ⇧⌘Z for all of it, and the whole view in the address (`?cols=&hide=&freeze=&f=&sort=&q=`).
@@ -201,6 +206,7 @@ import { AdminGridPage } from "@aimhuge/admin/client";
 | `Ago` | last seen / joined as "3d ago", full time on hover |
 | `StageBadge` + `ACTIVITY` | New · Active · Resurrected · Lapsing · Dormant pill, rules on hover |
 | `FunnelStrip` + `RETENTION_FUNNEL` | furthest retention milestone, red → green, definitions on hover |
+| `MinutesSparkline` | pass `values` in seconds, oldest first, with null before signup |
 | `RetentionStrip` + `lastSevenDays` | last 7 days as a strip and n/7 |
 | `MailDialog` | email one user through your `send` |
 

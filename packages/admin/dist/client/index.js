@@ -12,3 +12,4 @@ export { ColumnsControl, Popover } from "./ColumnsControl.js";
 export { FilterBuilder, FilterRow, FilterChips } from "./FilterBuilder.js";
 export { HeaderMenu } from "./HeaderMenu.js";
 export { record, undo, redo, useUndoKeys, isReplaying } from "./history.js";
+export { SavedViews } from "./SavedViews.js";

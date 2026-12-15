@@ -215,7 +215,7 @@ export function AdminTablePage<T>({
               rowModel.rows.map((row) => (
                 <tr key={row.id} className="hover:bg-admin-surface">
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-3 py-2 align-middle">
+                    <td key={cell.id} className={typeof cell.getValue() === "number" ? "px-3 py-2 align-middle text-center tabular-nums" : "px-3 py-2 align-middle"}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ))}

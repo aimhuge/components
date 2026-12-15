@@ -1,5 +1,9 @@
 import { type ReactNode } from "react";
 import { type DayState, type Stage, type UserMarks } from "./index.js";
+/** Daily seconds, oldest first. Use null for days before signup. */
+export declare function MinutesSparkline({ values }: {
+    values: readonly (number | null)[];
+}): import("react").JSX.Element;
 /** 7-day retention: a sparkline-sized strip, oldest first (grey before sign-up, red missed, green active) and n/7. */
 export declare function RetentionStrip({ days, streak }: {
     days: readonly DayState[];
@@ -30,8 +34,9 @@ export declare function Tip({ label, children }: {
     children: ReactNode;
 }): import("react").JSX.Element;
 /** The name, with small icon buttons: open their profile (`profileHref`), email them (`onEmail`), and `children` (a `NotePencil`, say). */
-export declare function PersonCell({ name, profileHref, email, onEmail, children }: {
+export declare function PersonCell({ name, leading, profileHref, email, onEmail, children }: {
     name: string | null;
+    leading?: ReactNode;
     profileHref?: string | null;
     email?: string | null;
     onEmail?: () => void;

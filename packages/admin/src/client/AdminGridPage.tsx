@@ -2,7 +2,7 @@
  * `<AdminGridPage>`: `<AdminTablePage>` grown into a spreadsheet-style admin grid. On top of search, sort and
  * paging it adds:
  *
- *   - additive (AND) filters, grouped, with "Add a group…", chips, and a quick filter on every header;
+ *   - additive (AND) filters, grouped, inline field and condition buttons, and a quick filter on every header;
  *   - a Columns menu: group chips, drag or ↑↓ to reorder, tick to show, a freeze divider;
  *   - headers you drag to reorder, a grip on the frozen edge you drag to pin more or fewer columns;
  *   - a right-click menu on every header: Hide (H), quick filter (F), sort (A/D), move (L/R), freeze (P);
@@ -23,7 +23,8 @@ import { AdminTablePage, type ResourceQueryResult } from "./AdminTablePage.js";
 import type { SuperAdminSession } from "./SuperAdminBanner.js";
 import { setUrlParams, useColumnLayout } from "./columnLayout.js";
 import { ColumnsControl } from "./ColumnsControl.js";
-import { FilterBuilder, FilterChips } from "./FilterBuilder.js";
+import { SavedViews } from "./SavedViews.js";
+import { FilterBuilder } from "./FilterBuilder.js";
 import { HeaderMenu } from "./HeaderMenu.js";
 import { record, useUndoKeys } from "./history.js";
 import { useTableHeaderControls, type HeaderMenuAt } from "./useTableHeaderControls.js";
@@ -61,6 +62,8 @@ export interface AdminGridPageProps<T> {
   tags?: string[];
   /** More controls beside Filter and Columns. */
   extras?: ReactNode;
+  /** Save named views in this browser. Set false to disable, or supply a storage key. */
+  savedViews?: boolean | string;
   banner?: ReactNode;
   className?: string;
 }
@@ -79,7 +82,7 @@ export function AdminGridPage<T>(props: AdminGridPageProps<T>) {
 
 function Grid<T>({
   title, resource, session, columns, useResourceQuery, fields = {}, groups = [], columnField, defaultFrozen = 0,
-  initialSort = "createdAt desc", itemsPerPage, searchPlaceholder, tags = [], extras, banner, className,
+  initialSort = "createdAt desc", itemsPerPage, searchPlaceholder, tags = [], extras, savedViews = true, banner, className,
 }: AdminGridPageProps<T>) {
   const layout = useColumnLayout(resource, columns, { defaultFrozen });
   const [menu, setMenu] = useState<HeaderMenuAt | null>(null);
@@ -117,12 +120,13 @@ function Grid<T>({
       columns={layout.visible} useResourceQuery={useQuery} itemsPerPage={itemsPerPage}
       initialSort={startSort} initialSearch={startSearch} searchPlaceholder={searchPlaceholder}
       onQueryChange={({ sort, searchTerm }) => setUrlParams({ sort: sort === initialSort ? "" : sort, q: searchTerm })}
-      searchExtras={<div className="flex flex-wrap items-center gap-2">
+      searchExtras={<>
         {hasFields && <FilterBuilder fields={fields} groups={groups} filters={filters} setFilters={setFilters} tags={tags} />}
         <ColumnsControl layout={layout} groups={groups} />
+        {savedViews && <SavedViews resource={resource} storageKey={typeof savedViews === "string" ? savedViews : undefined}
+          layout={layout} filters={filters} />}
         {extras}
-        {hasFields && <FilterChips fields={fields} filters={filters} setFilters={setFilters} />}
-      </div>} />
+      </>} />
     {menu && <HeaderMenu key={`${menu.id}:${menu.x}:${menu.y}`} resource={resource} at={menu} layout={layout}
       fields={fields} columnField={columnField} tags={tags} onClose={closeMenu}
       addFilter={(f) => setFilters((prev) => [...prev, f])} />}

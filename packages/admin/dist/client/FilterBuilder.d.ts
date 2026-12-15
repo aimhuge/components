@@ -11,7 +11,7 @@ export declare function FilterRow({ fields, groups, filter, tags, onChange, onRe
     onSubmit?: () => void;
     focus?: boolean;
 }): import("react").JSX.Element | null;
-/** Filters that all have to match (AND). Edited here; the table applies them as they change. */
+/** Edit AND rules in the search toolbar. Choices take up a full row in normal page flow. */
 export declare function FilterBuilder({ fields, groups, filters, setFilters, tags }: {
     fields: FilterFields;
     groups?: FieldGroup[];

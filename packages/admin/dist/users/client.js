@@ -16,11 +16,29 @@ const DAY = {
     missed: ["bg-red-500/80", "not active"],
     played: ["bg-emerald-500", "active"],
 };
+/** Daily seconds, oldest first. Use null for days before signup. */
+export function MinutesSparkline({ values }) {
+    if (!values.length)
+        return muted;
+    const seconds = values.map(value => value ?? 0);
+    const peak = Math.max(300, ...seconds);
+    const points = seconds.flatMap((seconds, i) => values[i] === null ? [] : [
+        { x: values.length === 1 ? 75 : 3 + i * 72 / (values.length - 1), y: 21 - 18 * seconds / peak },
+    ]);
+    const last = points.at(-1);
+    const minutes = (seconds) => seconds > 0 && seconds < 60 ? "<1" : String(Math.round(seconds / 60));
+    const total = minutes(seconds.reduce((sum, seconds) => sum + seconds, 0));
+    const days = seconds.map((seconds, i) => {
+        const label = i === values.length - 1 ? "Today" : i === values.length - 2 ? "Yesterday" : `${values.length - 1 - i} days ago`;
+        return `${label}: ${values[i] === null ? "Before signup" : minutes(seconds) + " min"}`;
+    });
+    return _jsx(Tip, { label: days.join("\n"), children: _jsxs("span", { className: "inline-flex items-center gap-2 tabular-nums", role: "img", "aria-label": `${total} practice minutes in ${values.length} days. ${days.join(", ")}`, children: [_jsxs("svg", { width: "78", height: "24", viewBox: "0 0 78 24", "aria-hidden": true, className: total === "0" ? "text-admin-muted" : "text-admin-accent", children: [_jsx("path", { d: "M3 21H75", stroke: "currentColor", opacity: ".18" }), _jsx("polyline", { points: points.map(({ x, y }) => `${x},${y}`).join(" "), fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" }), last && _jsx("circle", { cx: last.x, cy: last.y, r: "2.5", fill: "currentColor" })] }), total] }) });
+}
 /** 7-day retention: a sparkline-sized strip, oldest first (grey before sign-up, red missed, green active) and n/7. */
 export function RetentionStrip({ days, streak }) {
     const lines = days.map((d, i) => `${days.length - 1 - i === 0 ? "today" : `${days.length - 1 - i}d ago`}: ${DAY[d][1]}`);
     const active = days.filter((d) => d === "played").length;
-    return _jsxs("span", { className: "inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums", title: [...lines, ...(streak !== undefined ? [`Streak: ${streak}d`] : [])].join("\n"), children: [_jsx("span", { className: "inline-flex gap-px", role: "img", "aria-label": `Last ${days.length} days: ${lines.join(", ")}`, children: days.map((d, i) => _jsx("span", { className: `h-3 w-1.5 rounded-[1px] ${DAY[d][0]}` }, i)) }), active, "/", days.length] });
+    return _jsx(Tip, { label: [...lines, ...(streak !== undefined ? [`Streak: ${streak}d`] : [])].join("\n"), children: _jsxs("span", { className: "inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums", children: [_jsx("span", { className: "inline-flex gap-px", role: "img", "aria-label": `Last ${days.length} days: ${lines.join(", ")}`, children: days.map((d, i) => _jsx("span", { className: `h-3 w-1.5 rounded-[1px] ${DAY[d][0]}` }, i)) }), active, "/", days.length] }) });
 }
 /**
  * Funnel progress: filled up to the furthest stage reached, red to green. A stage passed without its own record
@@ -53,12 +71,28 @@ export function Ago({ at }) {
 }
 /** An instant hover/focus label for an icon button (the browser's own title tooltip is slow and plain). */
 export function Tip({ label, children }) {
-    return _jsxs("span", { className: "group/tip relative inline-flex", children: [children, _jsx("span", { role: "tooltip", className: "pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 whitespace-nowrap rounded\n      border border-admin-border bg-admin-bg px-2 py-1 text-[11px] text-admin-text opacity-0 shadow-lg transition-opacity\n      group-hover/tip:opacity-100 group-focus-within/tip:opacity-100", children: label })] });
+    const [anchor, setAnchor] = useState(null);
+    useEffect(() => {
+        if (!anchor)
+            return;
+        const hide = () => setAnchor(null);
+        window.addEventListener("scroll", hide, true);
+        window.addEventListener("resize", hide);
+        return () => {
+            window.removeEventListener("scroll", hide, true);
+            window.removeEventListener("resize", hide);
+        };
+    }, [anchor]);
+    const edge = anchor ? Math.min(window.innerWidth / 2, 132) : 0;
+    const above = anchor && anchor.top > window.innerHeight - anchor.bottom;
+    return _jsxs("span", { className: "inline-flex", onMouseEnter: e => setAnchor(e.currentTarget.getBoundingClientRect()), onMouseLeave: () => setAnchor(null), onFocus: e => setAnchor(e.currentTarget.getBoundingClientRect()), onBlur: () => setAnchor(null), onKeyDown: e => { if (e.key === "Escape")
+            setAnchor(null); }, children: [children, anchor && createPortal(_jsx("span", { role: "tooltip", className: "pointer-events-none fixed z-[1000] w-max max-w-[min(16rem,95vw)] -translate-x-1/2 whitespace-pre-line break-words rounded border border-admin-border bg-admin-bg px-2 py-1 text-xs text-admin-text shadow-lg", style: { left: Math.max(edge, Math.min(window.innerWidth - edge, anchor.left + anchor.width / 2)),
+                    ...(above ? { bottom: window.innerHeight - anchor.top + 5 } : { top: anchor.bottom + 5 }) }, children: label }), document.body)] });
 }
 /** The name, with small icon buttons: open their profile (`profileHref`), email them (`onEmail`), and `children` (a `NotePencil`, say). */
-export function PersonCell({ name, profileHref, email, onEmail, children }) {
+export function PersonCell({ name, leading, profileHref, email, onEmail, children }) {
     const icon = "rounded p-1 text-admin-muted hover:bg-admin-surface hover:text-admin-accent";
-    return _jsxs("span", { className: "inline-flex max-w-56 items-center gap-0.5", children: [_jsx("span", { className: "mr-1 truncate", children: name ?? email ?? "—" }), profileHref && _jsx(Tip, { label: `Open ${profileHref}`, children: _jsx("a", { href: profileHref, target: "_blank", rel: "noreferrer", "aria-label": `Open ${name ?? "their"} profile`, className: icon, children: _jsx(UserRound, { "aria-hidden": true, className: "h-3.5 w-3.5" }) }) }), email && onEmail && _jsx(Tip, { label: `Email ${email}`, children: _jsx("button", { type: "button", onClick: onEmail, "aria-label": `Email ${name ?? email}`, className: icon, children: _jsx(Mail, { "aria-hidden": true, className: "h-3.5 w-3.5" }) }) }), children] });
+    return _jsxs("span", { className: "inline-flex max-w-56 items-center gap-0.5", children: [leading, _jsx("span", { className: "mr-1 truncate", children: name ?? email ?? "—" }), profileHref && _jsx(Tip, { label: `Open ${profileHref}`, children: _jsx("a", { href: profileHref, target: "_blank", rel: "noreferrer", "aria-label": `Open ${name ?? "their"} profile`, className: icon, children: _jsx(UserRound, { "aria-hidden": true, className: "h-3.5 w-3.5" }) }) }), email && onEmail && _jsx(Tip, { label: `Email ${email}`, children: _jsx("button", { type: "button", onClick: onEmail, "aria-label": `Email ${name ?? email}`, className: icon, children: _jsx(Mail, { "aria-hidden": true, className: "h-3.5 w-3.5" }) }) }), children] });
 }
 /**
  * A pencil for the admin note, to sit in the name cell: hover shows the note, click opens a small editor

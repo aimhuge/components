@@ -24,3 +24,4 @@ export { FilterBuilder, FilterRow, FilterChips } from "./FilterBuilder.js";
 export { HeaderMenu } from "./HeaderMenu.js";
 export { record, undo, redo, useUndoKeys, isReplaying } from "./history.js";
 export type { Change } from "./history.js";
+export { SavedViews } from "./SavedViews.js";
