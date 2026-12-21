@@ -1,0 +1,37 @@
+/* @aimhuge/sequences editor styles. Import after Tailwind v4:
+ *
+ *   @import "tailwindcss";
+ *   @import "@aimhuge/sequences/sequences.css";
+ *
+ * Then map the --seq-* colours to your theme on :root (or a wrapper), e.g.
+ *   :root { --seq-accent: var(--accent); --seq-surface-3: var(--surface-3); }
+ * The defaults below are a neutral dark theme.
+ */
+@import "@xyflow/react/dist/style.css";
+@source "./dist";
+
+:where(:root) {
+  --seq-background: #0e0d12;
+  --seq-foreground: #f2f0f7;
+  --seq-muted: #9b96a8;
+  --seq-card-border: #2e2b38;
+  --seq-surface-2: #17151d;
+  --seq-surface-3: #1e1b26;
+  --seq-accent: #7c5cfc;
+  --seq-accent-hover: #927afd;
+  --seq-accent-ink: #ffffff;
+  --seq-accent-dim: color-mix(in oklab, var(--seq-accent) 25%, transparent);
+}
+
+@theme inline {
+  --color-seq-background: var(--seq-background);
+  --color-seq-foreground: var(--seq-foreground);
+  --color-seq-muted: var(--seq-muted);
+  --color-seq-card-border: var(--seq-card-border);
+  --color-seq-surface-2: var(--seq-surface-2);
+  --color-seq-surface-3: var(--seq-surface-3);
+  --color-seq-accent: var(--seq-accent);
+  --color-seq-accent-hover: var(--seq-accent-hover);
+  --color-seq-accent-ink: var(--seq-accent-ink);
+  --color-seq-accent-dim: var(--seq-accent-dim);
+}

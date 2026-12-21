@@ -8,6 +8,7 @@ Shared modules for the AimHuge apps: DeckCP, BlastCP, and whatever comes next. E
 | [`@aimhuge/billing`](packages/billing/README.md) | Plans, subscriptions, Stripe (checkout, portal, webhook), the mock, invoices, and a metered-usage ledger |
 | [`@aimhuge/share`](packages/share/README.md) | Share links: access modes and the Share dialog's three questions, the email/password gate's signed pass cookie, password hashing, and the dialog and gate UI |
 | [`@aimhuge/neon`](packages/neon/README.md) | A Supabase-shaped service client over Neon Postgres, so billing and friends run on a Neon app; plus Neon-ready orgs SQL and a Supabase-migration converter |
+| [`@aimhuge/sequences`](packages/sequences/README.md) | Email sequences: a tree of Email/Wait/Branch/Task steps, the pure planner and tick runner, an app-supplied condition registry, a raw-SQL store and outbox sender, unsubscribe tokens, and the React Flow editor |
 | [`@aimhuge/slack`](packages/slack/README.md) | Slack: the Web API client, request verification, Add to Slack, account links, sending, Events API and buttons, incoming webhooks, toggles, and an agent loop |
 
 ## Installing a package in an app

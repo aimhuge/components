@@ -13,6 +13,7 @@ per-package READMEs are the deep reference, and this page doesn't restate them.
 | `@aimhuge/slack` | Web API client | [packages/slack/README.md](packages/slack/README.md) |
 | `@aimhuge/share` | Pure types + utilities, UI over them, a small server entry | [packages/share/README.md](packages/share/README.md) |
 | `@aimhuge/admin` | UI chrome over `@aimhuge/teams` (see [the exception](#1-peerdependencies-only)) | [packages/admin/README.md](packages/admin/README.md) |
+| `@aimhuge/sequences` | Pure engine, a raw-SQL server store, UI over them, a `sequences.css` with app-mapped colours | [packages/sequences/README.md](packages/sequences/README.md) |
 | `@aimhuge/sheet` | Pure types + utilities, UI over them, a `sheet.css` with app-mapped colours | [packages/sheet/README.md](packages/sheet/README.md) |
 
 ## The five patterns

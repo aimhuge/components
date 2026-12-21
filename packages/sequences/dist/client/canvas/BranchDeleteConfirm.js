@@ -1,0 +1,11 @@
+"use client";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+/**
+ * Deleting a branch always destroys at least one subtree — `removeStep` can
+ * splice ONE side back into the parent slot, never both, because the tree
+ * invariant forbids a rejoin. So this asks which side survives instead of
+ * silently picking one.
+ */
+export function BranchDeleteConfirm({ onConfirm, onCancel, }) {
+    return (_jsx("div", { className: "absolute inset-0 z-20 flex items-center justify-center bg-seq-background/70 backdrop-blur-[2px]", children: _jsxs("div", { className: "w-[320px] rounded-xl border border-seq-card-border bg-seq-surface-2 p-4 shadow-2xl shadow-black/50", children: [_jsx("p", { className: "text-sm font-medium text-seq-foreground", children: "Delete this branch?" }), _jsx("p", { className: "mt-1 text-xs leading-relaxed text-seq-muted", children: "One path can be kept and joined back where the branch was. The other is deleted along with every step under it." }), _jsxs("div", { className: "mt-3 flex flex-col gap-1.5", children: [_jsxs("button", { type: "button", onClick: () => onConfirm("yes"), className: "rounded-lg border border-seq-card-border px-3 py-2 text-left text-xs text-seq-foreground transition-colors hover:border-seq-accent/50 hover:bg-seq-accent/10", children: ["Keep the ", _jsx("span", { className: "font-mono uppercase tracking-wider", children: "Yes" }), " path"] }), _jsxs("button", { type: "button", onClick: () => onConfirm("no"), className: "rounded-lg border border-seq-card-border px-3 py-2 text-left text-xs text-seq-foreground transition-colors hover:border-seq-accent/50 hover:bg-seq-accent/10", children: ["Keep the ", _jsx("span", { className: "font-mono uppercase tracking-wider", children: "No" }), " path"] }), _jsx("button", { type: "button", onClick: () => onConfirm(undefined), className: "rounded-lg border border-red-500/30 px-3 py-2 text-left text-xs text-red-400 transition-colors hover:bg-red-500/10", children: "Delete both paths" })] }), _jsx("button", { type: "button", onClick: onCancel, className: "mt-2 w-full rounded-lg px-3 py-1.5 text-xs text-seq-muted transition-colors hover:text-seq-foreground", children: "Cancel" })] }) }));
+}
