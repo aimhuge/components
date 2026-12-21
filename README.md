@@ -10,6 +10,7 @@ Shared modules for the AimHuge apps: DeckCP, BlastCP, and whatever comes next. E
 | [`@aimhuge/neon`](packages/neon/README.md) | A Supabase-shaped service client over Neon Postgres, so billing and friends run on a Neon app; plus Neon-ready orgs SQL and a Supabase-migration converter |
 | [`@aimhuge/sequences`](packages/sequences/README.md) | Email sequences: a tree of Email/Wait/Branch/Task steps, the pure planner and tick runner, an app-supplied condition registry, a raw-SQL store and outbox sender, unsubscribe tokens, and the React Flow editor |
 | [`@aimhuge/slack`](packages/slack/README.md) | Slack: the Web API client, request verification, Add to Slack, account links, sending, Events API and buttons, incoming webhooks, toggles, and an agent loop |
+| [`@aimhuge/token-terminal`](packages/token-terminal/README.md) | AI usage dashboard with request and token totals, cost coverage, rankings, and recent requests |
 
 ## Installing a package in an app
 

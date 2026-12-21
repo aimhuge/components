@@ -1,0 +1,2 @@
+/* Exposes the package's utilities to Tailwind v4. Import after Tailwind. */
+@source "./dist";
