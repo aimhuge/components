@@ -165,3 +165,55 @@ pnpm test
 pnpm typecheck
 pnpm build     # writes dist/, which IS committed — apps install from a git tag
 ```
+
+## Device authorization consent (RFC 8628)
+
+`@aimhuge/auth/client` also exports `DeviceAuthorizationConsent`, a mobile-friendly review panel for a short-lived device authorization request. Keep the public authorization server, code lookup, sign-in and grant storage in the app: the component never receives the private `device_code` or access/refresh tokens. The visible `userCode` is the human-readable code the user compares with their initiating device, not a credential that lets the device obtain tokens.
+
+```tsx
+import { DeviceAuthorizationConsent } from "@aimhuge/auth/client";
+
+// In a Server Component, after authenticating the human and resolving this
+// specific pending request from the app's own database:
+<DeviceAuthorizationConsent
+  key={request.id}
+  userCode={request.userCode}
+  clientName={request.displayName}
+  appName="My app"
+  accountLabel={session.email}
+  scopes={[{ label: "Read and write social posts", description: "Includes posting and scheduling within your permissions." }]}
+  expiresAt={request.expiresAt.toISOString()}
+  confirmAction={async (decision) => {
+    "use server";
+    // Reauthenticate the session and atomically validate request.id, actual
+    // scope, pending state and expiry. Return the outcome of that operation.
+    return await decideDeviceRequest(request.id, decision);
+  }}
+/>
+```
+
+`confirmAction` receives only `"approve"` or `"deny"`, and returns `{ status: "approved" | "denied" | "expired" }` or `{ status: "error", message: string }` (a safe, user-facing error; never provider exceptions or credentials). Show the server-resolved permissions, expiry and the signed-in account; treat client display names as untrusted text. Render only after the app has resolved a specific pending request; key the instance by the immutable request ID so a different request needs fresh consent. The Approve button requires explicitly matching the code, both buttons are disabled during submission, the countdown is advisory, and the final state follows the server result rather than the requested button.
+
+Do not auto-approve requests when navigating to the verification URI (including a `verification_uri_complete` link). The app must require authenticated human approval, validate CSRF protection, bind consent to the exact user, client, scope and request, and atomically prevent decisions on expired/non-pending requests. The app must implement device-code entropy, user-code rate limits, polling (`authorization_pending`, `slow_down`), expiry, single-use redemption, scoped token issuance/storage/rotation as applicable, and revocation independently on the server. See [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628.html), especially the security considerations. The client-side check, countdown and disabled controls are not authorization boundaries.
+
+### Headless client helper
+
+The root `@aimhuge/auth` entry exports the platform-neutral `discoverDeviceAuthorization(issuer)`, `startDeviceAuthorization(metadata, options)` and `pollDeviceAuthorization(metadata, request, options)`. Use them in the initiating CLI, desktop agent or app, not the human consent page. Provide a registered public client ID; client registration and integration with your MCP client are app-specific.
+
+```ts
+import { discoverDeviceAuthorization, startDeviceAuthorization, pollDeviceAuthorization } from "@aimhuge/auth";
+
+const metadata = await discoverDeviceAuthorization("https://your-app.example");
+const request = await startDeviceAuthorization(metadata, {
+  clientId: "your-registered-client-id",
+  scope: "my-app:read",
+});
+// Present only the verification URI (or verificationUriComplete) and userCode
+// to the human. Keep request.deviceCode private; never log the request object.
+showToHuman(request.verificationUriComplete ?? request.verificationUri, request.userCode);
+const tokens = await pollDeviceAuthorization(metadata, request, { signal: cancellation.signal });
+// Use tokens.accessToken with the authorized service. The helper does not log,
+// persist, refresh or revoke credentials; the app owns secure credential storage.
+```
+
+Discovery, start and polling require an explicitly trusted HTTPS issuer and confine endpoints to its origin. No redirects, ambient cookies or client secrets are used. An injected `fetch` and `AbortSignal` are supported for tests and cancellation. Polling waits the server's interval (five seconds if omitted), increases it by five seconds for every `slow_down`, backs off on connection errors, and stops on denial, expired token or other terminal OAuth errors. Do not run concurrent pollers for one request. A `DeviceAuthorizationError` exposes a fixed error code only; it never copies remote response descriptions or credentials into errors. The server remains authoritative for actual expiry, approval, replay protection and revocation.

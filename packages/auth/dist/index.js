@@ -3,3 +3,4 @@
 // `@aimhuge/auth/server`.
 export { safeNextPath } from "./next-path.js";
 export { identityFromUser } from "./identity.js";
+export { DEVICE_CODE_GRANT_TYPE, DeviceAuthorizationError, discoverDeviceAuthorization, startDeviceAuthorization, pollDeviceAuthorization, } from "./device-authorization.js";
