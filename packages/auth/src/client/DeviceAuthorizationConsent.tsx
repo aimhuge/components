@@ -1,5 +1,6 @@
 "use client";
 
+import { DeviceAccountLabel } from "../DeviceAccountLabel.js";
 import { useEffect, useId, useRef, useState } from "react";
 
 export type DeviceAuthorizationDecision = "approve" | "deny";
@@ -139,7 +140,7 @@ export function DeviceAuthorizationConsent({
       </p>
       {accountLabel && (
         <p className="mt-2 break-words text-sm text-auth-muted">
-          Signed in as <strong className="text-auth-ink">{accountLabel}</strong>
+          Signed in as <strong className="text-auth-ink"><DeviceAccountLabel label={accountLabel}/></strong>
         </p>
       )}
 

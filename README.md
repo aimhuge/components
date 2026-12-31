@@ -4,7 +4,7 @@ Shared modules for the AimHuge apps: DeckCP, BlastCP, and whatever comes next. E
 
 | Package | What it is |
 |---|---|
-| [`@aimhuge/auth`](packages/auth/README.md) | Supabase sign-in: the login form, the signed-in banner, `/auth/callback` + `/auth/confirm`, session helpers, and device authorization consent |
+| [`@aimhuge/auth`](packages/auth/README.md) | Supabase sign-in: the login form, the signed-in banner, `/auth/callback` + `/auth/confirm`, session helpers, OAuth device authorization server, consent and client helpers |
 | [`@aimhuge/billing`](packages/billing/README.md) | Plans, subscriptions, Stripe (checkout, portal, webhook), the mock, invoices, and a metered-usage ledger |
 | [`@aimhuge/share`](packages/share/README.md) | Share links: access modes and the Share dialog's three questions, the email/password gate's signed pass cookie, password hashing, and the dialog and gate UI |
 | [`@aimhuge/neon`](packages/neon/README.md) | A Supabase-shaped service client over Neon Postgres, so billing and friends run on a Neon app; plus Neon-ready orgs SQL and a Supabase-migration converter |

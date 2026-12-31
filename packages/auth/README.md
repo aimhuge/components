@@ -11,6 +11,7 @@ Supabase sign-in for the AimHuge Next.js apps: Google OAuth and magic links, no 
 | `createAuthCallback` / `createAuthConfirm`: the `/auth/callback` and `/auth/confirm` handlers | What to record after sign-in (`onSignedIn`: login stats, invites) |
 | `getSupabaseServer` / `getSupabaseBrowser`, `useAuth`, `readSessionIdentity` | The Proxy that refreshes the session on every request |
 | `safeNextPath`: the one `?next=` sanitizer | Analytics identify, which is product-specific |
+| `createDeviceAuthorizationServer`: reusable RFC 8628 issue/review/decision/poll handlers, native forms, optional Supabase adapter/SQL | The app’s verified identity, MFA/passkey policy, transactional token/rotation store, scope descriptions, canonical URLs and routes |
 
 ## Entry points
 
@@ -217,3 +218,99 @@ const tokens = await pollDeviceAuthorization(metadata, request, { signal: cancel
 ```
 
 Discovery, start and polling require an explicitly trusted HTTPS issuer and confine endpoints to its origin. No redirects, ambient cookies or client secrets are used. An injected `fetch` and `AbortSignal` are supported for tests and cancellation. Polling waits the server's interval (five seconds if omitted), increases it by five seconds for every `slow_down`, backs off on connection errors, and stops on denial, expired token or other terminal OAuth errors. Do not run concurrent pollers for one request. A `DeviceAuthorizationError` exposes a fixed error code only; it never copies remote response descriptions or credentials into errors. The server remains authoritative for actual expiry, approval, replay protection and revocation.
+
+## Device authorization server (reusable backend)
+
+`@aimhuge/auth/server` exports `createDeviceAuthorizationServer(config, deps)`, `createSupabaseDeviceStore`, native `DeviceAuthorizationCodeEntry`, `DeviceAuthorizationForm`, `DeviceAuthorizationStatus`, `parseDeviceDecisionForm`, `createDeviceReviewProof`, `verifyDevicePostOrigin`, and `matchesDeviceTokenResource`. This is the common RFC 8628 implementation, not a second OAuth user identity provider. An app retains its own Supabase/identity session, MFA and passkey policy, token table and rotation/revocation implementation, and application/tool authorization.
+
+### Wire the app once
+
+```ts
+// lib/device-server.ts (server only; do not import into a client component)
+import { createDeviceAuthorizationServer, createSupabaseDeviceStore } from "@aimhuge/auth/server";
+
+export const device = () => createDeviceAuthorizationServer({
+  issuer: "https://my-app.example",
+  resource: "https://my-app.example/api/mcp",
+  verificationUri: "https://my-app.example/device",
+  scopes: ["app:read", "app:write"],
+  defaultScopes: ["app:read"],
+  enabled: () => process.env.DEVICE_AUTH_ENABLED === "1",
+  refreshEnabled: () => process.env.OAUTH_REFRESH_ENABLED === "1",
+  blockedOwnerId: () => appPasskeyPilotOwnerId(),
+  refreshTokenPrefix: "app_rt_",
+  // Only use a trusted gateway's verified IP header. Unknown shares a bucket.
+  rateIdentity: (request) => request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? null,
+}, {
+  store: createSupabaseDeviceStore(serviceRoleClient()),
+  // Use getUser + verified getClaims (matching sub), actual non-anonymous
+  // status, AAL and the app's existing MFA requirement. No unverified decode.
+  readSession: async () => await appVerifiedDeviceSession(),
+  verifyDecisionCsrf: async (request) => verifyDevicePostOrigin(request, "https://my-app.example"),
+});
+```
+
+`readSession` must return `VerifiedDeviceSession` (`userId`, `claimsSubject`, `anonymous`, `aal`, `mfaSatisfied`, optional `accountLabel`) or `null`, with every value from a verified server-side identity. Re-read it at every review and every decision, not from browser-stored state. The factory enforces matching subject, non-anonymous session, MFA policy, passkey-pilot exclusions, and AAL2 for renewable access. No `verifyDecisionCsrf` default exists: a plain POST requires exact-origin validation, and a Next-bound action may only return true for a framework-protected server action with immutable server-bound data. Do not export a raw API that forwards client JSON as `reviewed`.
+
+- Device authorization route: `export const POST = (request: Request) => device().issue(request)`. Returns separate random machine/user codes; only hashes reach the adapter. Request expires in 600s, poll interval 5s. No-store responses, strict form size and duplicate security-field validation.
+- Device-only client registration: `device().registerDeviceClient(request)`. Existing mixed OAuth registration should keep its own validated metadata policy; for a device-enabled client call `allowDeviceRegistration(request)` before storage and use a unique public client ID. The shared helper's device-only IDs use `mcp_` + 32 hex digits. Do not turn an existing client into a device-enabled client based on arbitrary caller input.
+- Existing OAuth token dispatch: in the device grant branch only, use `exchange(request)` if the body is unread; otherwise `exchangeParams(request, params, bodyRequest)` with a bounded, already-read form body and a verified original POST/content type. Other OAuth grants remain app-owned. All successful minting happens in `pollAndConsume` before secret values are returned. Never log any response body, private device code, bearer, refresh token or signed review proof.
+- Discovery: `discoveryMetadata("https://my-app.example/api/oauth/device")` returns the enabled grant/endpoint/scopes. Merge and deduplicate the returned arrays with the app's other advertised grants/scopes; remove the device endpoint and grant when disabled. Don't overwrite the rest of OAuth discovery.
+- The MCP/API authorization gate remains app-owned: an already-resolved token with `device_resource` must match the expected audience (use `matchesDeviceTokenResource`), ordinary token scope and owner revocation/expiry still apply, and device/delegated credentials must not be allowed to mint independent API keys or inbound-hook credentials. This helper does not bypass MCP-host permissions or workspace approvals.
+
+### Native review and durable status
+
+An ordinary Server Component calls `device().review(userCode)` after reading the query. If `sign_in_required`, redirect to the app's existing login with a sanitized same-origin return path. For `pending`, render `DeviceAuthorizationForm` with the human code, client name, signed-in account, **server-resolved** scope descriptions and expiry. The `reviewed` object is server-only: never pass it to the browser. A signed proof works with a native HTML POST even when hydration fails or the browser auto-linkifies text. Generate a dedicated, high-entropy server-only signing key; the helper requires at least 32 bytes (length does not guarantee entropy). Do not reuse a public API key, client token or human code.
+
+```tsx
+// app/device/page.tsx (after checking the actual review result)
+const proof = createDeviceReviewProof(process.env.DEVICE_REVIEW_SIGNING_SECRET!);
+if (review.status === "pending") return <DeviceAuthorizationForm
+  userCode={review.userCode} clientName={review.clientName}
+  accountLabel={review.accountLabel} appName="My app"
+  scopes={describeActualScopes(review.reviewed.scope, review.reviewed.offline)}
+  expiresAt={review.reviewed.expiresAt} action="/device/decision"
+  reviewProof={proof.sign(review.reviewed)} />;
+if (review.status === "approved" || review.status === "consumed") {
+  // The factory only returns these for the matching approved account.
+  return <DeviceAuthorizationStatus status={review.status}/>;
+}
+```
+
+```ts
+// app/device/decision/route.ts — ordinary native POST, no client state required.
+// Bound the posted form size before reading, reject unsupported media types,
+// and don't use an untrusted Host header to build the redirect URL.
+const parsed = parseDeviceDecisionForm(await request.formData());
+if (!parsed || !parsed.reviewProof) return new Response("Invalid request", {status:400});
+const result = await device().decide({...parsed, verifyReviewProof: proof.verify},request);
+// Return HTTP 303 to the canonical /device?user_code=... for success. The
+// page checks durable approved/consumed status for the same approved user.
+// Denial can display an explicit non-secret confirmation from the POST;
+// never infer denial identity from the stored row (approved_user_id is null).
+// On failure render/redirect a safe user-facing error, not provider details.
+```
+
+`DeviceAuthorizationForm` insists on an explicit match checkbox for approval. Deny bypasses browser required-field validation, not server validation. `parseDeviceDecisionForm` rejects duplicate controls and malformed input; `decide` repeats all checks including session, CSRF, immutable client/resource/scope/expiry, viewer and code, then calls the atomic CAS. Plain HTTP requests require a verified proof; a caller-supplied `reviewed` object cannot substitute. A Next server action alternative may bind `reviewed` during rendering and call `decide({ ...parsed, reviewed })` with no Request only when the adapter verifies the framework's protected action context. If the app switches accounts or a request changes, re-review. Do not auto-approve by opening the URL or using the default button. Native server form and old client callback UI both show an explicit mailto link for actual email addresses instead of bare text that linkifiers can mutate; arbitrary account labels are text.
+
+Use `DeviceAuthorizationCodeEntry` for the GET verification form if desired. Keep the verification page uncacheable, noindex, same-origin, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` / CSP `frame-ancestors 'none'`; don't send URLs or form fields to third-party analytics. Don't expose the private machine code on the consent page. Use POST/redirect and durable verified state instead of relying on the client callback surviving rerender. Do not treat displayed approved/consumed as proof an agent's subsequent MCP operation succeeded.
+
+### Storage and token transaction contract
+
+The `DeviceStore` adapter supports any database. It must implement the same transactional rules as the optional Supabase migration: durable rate buckets, independent hash-only request codes, unique insert (no upsert), read by human hash, compare-and-set bound to both hashes + client/resource/scope/offline/verified user + enabled client + pending and expiry, and a poll RPC that locks the request, rechecks policy/expiry/client/audience, increases polling delay, and atomically mints actual hash-only credentials plus marks consumed. A failed insert/rotation family creation rolls back consumption; consumed requests can't issue another token. A denied/blocked/offline-disabled request is terminal. `pollAndConsume` receives **hashes only**, scope policy, current refresh flag/blocked owner and expected lifetimes; it returns only outcome, issued base scope, offline flag and lifetime. The server issues a fresh secret per attempt and returns it only on that successful outcome. No caller-side two-step consume-then-mint; no plaintext token storage.
+
+The supplied [`sql/0001_mcp_device_authorization.sql`](sql/0001_mcp_device_authorization.sql) is an **optional additive migration** for the `mcp_*` schema used by `createSupabaseDeviceStore(service)`. It expects the app's existing `mcp_clients`, `mcp_access_tokens`, `auth.users`; for renewable access it expects an app-owned transactional `start_mcp_oauth_grant` with the same six-argument signature and 3600-second access lifetime plus hash-only rotating refresh family and revocation. The shared SQL owns neither an app's original token tables nor unrelated refresh flow. Leave refresh disabled until that implementation and its audience/replay/revocation tests pass. The Supabase adapter's renewable lifetime is 3600s; custom adapters can choose a different supported lifetime. The migration does not drop data or relax an existing app's fixed scope constraint. New apps must adapt to their own schema and verify service-only grants/RLS before enabling. The app must include device_resource in token lookup and compare it on **all** endpoints; rotation must preserve it. On rollback disable device authorization and leave additive tables/RPCs; revoke issued grants through the app's existing agent settings if appropriate.
+
+For an existing BlastCP deployment with the original locked single-scope RPCs, `createSupabaseDeviceStore(service, { legacyScope: "blastcp:all" })` maps the old signatures and fixed 30-day/1-hour lifetimes, including a precheck of the enabled-client flag. This is a transitional adapter only: the old SQL lacks v2's transactional enabled-client recheck and parameterized scope, so do not use legacy mode for a new app or change client flags concurrently while relying on it. Apply the additive v2 migration after review, then remove `legacyScope`. No need to copy the original BlastCP implementation into Plain Dharma or any other app.
+
+### Tests and rollout
+
+Auth tests include protocol/malformed request handling, authenticated approval and proof/CSRF/account binding, MFA/pilot restrictions, durable status visibility, secret-free adapter arguments, static native form submission, and Supabase RPC mappings. The SQL fixtures are for a **disposable PostgreSQL database only**, never a production project:
+
+```bash
+psql -v ON_ERROR_STOP=1 -f packages/auth/test-fixtures/device-authorization-schema.sql \
+  -f packages/auth/sql/0001_mcp_device_authorization.sql \
+  -f packages/auth/test-fixtures/device-authorization-checks.sql
+```
+
+The fixture token-mint function validates the integration contract, not a deployed refresh rotation implementation. Before enabling an app, run its own migration/rotation tests, confirm exact production project, feature flag, session/AAL/CSRF and canonical URLs, use the normal deploy, then verify a real human-approved test connection and revocation (only disposable test grant). Do not enable previews automatically or create grants as part of package installation.

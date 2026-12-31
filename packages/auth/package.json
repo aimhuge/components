@@ -1,7 +1,7 @@
 {
   "name": "@aimhuge/auth",
-  "version": "0.13.0",
-  "description": "Supabase sign-in for AimHuge Next.js apps, shared login/session helpers and device authorization consent UI.",
+  "version": "0.14.0",
+  "description": "Supabase sign-in and reusable OAuth device authorization for AimHuge apps.",
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -19,12 +19,14 @@
       "types": "./dist/server/index.d.ts",
       "default": "./dist/server/index.js"
     },
-    "./auth.css": "./auth.css"
+    "./auth.css": "./auth.css",
+    "./sql/*": "./sql/*"
   },
   "files": [
     "dist",
     "auth.css",
-    "README.md"
+    "README.md",
+    "sql"
   ],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",

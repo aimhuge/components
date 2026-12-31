@@ -5,3 +5,6 @@ export { createGoogleStart, createGoogleCallback } from "./google-routes.js";
 export type { AuthRouteOptions, SignedInContext } from "./routes.js";
 export { readSessionIdentity } from "./session.js";
 export { signOutAndRedirect } from "./actions.js";
+export * from "./device-authorization.js";
+export { createSupabaseDeviceStore } from "./device-store-supabase.js";
+export { DeviceAuthorizationForm, DeviceAuthorizationCodeEntry, DeviceAuthorizationStatus, parseDeviceDecisionForm, type DeviceAuthorizationFormProps, type DeviceDecisionFormInput } from "./DeviceAuthorizationForm.js";
